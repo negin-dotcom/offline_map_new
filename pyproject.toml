@@ -1,0 +1,22 @@
+[project]
+name = "offline-map"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pyqt5==5.15.11",
+    "pyqtwebengine==5.15.7",
+]
+
+[project.scripts]
+offline-map = "offline_map:main"
+
+[build-system]
+requires = ["uv_build>=0.12.1,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'"
+]

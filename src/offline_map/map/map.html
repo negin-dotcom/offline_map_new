@@ -1,0 +1,1055 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Offline Iran Map</title>
+
+    <link
+        href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css"
+        rel="stylesheet"
+    />
+
+    <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+
+    <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            background: #e8e5df;
+        }
+
+        .map-title {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            z-index: 10;
+            padding: 10px 15px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        .maplibregl-ctrl-attrib {
+            font-size: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="map-title">
+    Iran Offline Map
+</div>
+
+<div id="map"></div>
+
+<script>
+
+    // --------------------------------------------------
+    // 1. MAP CONFIGURATION
+    // --------------------------------------------------
+
+    const TILE_SERVER = "http://localhost:3000";
+
+    const FONT_STACK = "Noto Sans Regular";
+
+    const IRAN_BOUNDS = [
+        44.02303,
+        24.03947,
+        63.35413,
+        39.79045
+    ];
+
+    const IRAN_WEST = 44.02303;
+    const IRAN_EAST = 63.35413;
+    const IRAN_SOUTH = 24.03947;
+    const IRAN_NORTH = 39.79045;
+
+    const map = new maplibregl.Map({
+
+        container: "map",
+
+        style: {
+
+            version: 8,
+
+            glyphs: `${TILE_SERVER}/font/{fontstack}/{range}`,
+
+            sources: {
+
+                iran: {
+
+                    type: "vector",
+
+                    url: `${TILE_SERVER}/iran`,
+
+                    bounds: IRAN_BOUNDS
+                }
+            },
+
+            layers: [
+
+                {
+                    id: "background",
+                    type: "background",
+
+                    paint: {
+                        "background-color": "#e8e5df"
+                    }
+                },
+
+                {
+                    id: "landcover",
+                    type: "fill",
+                    source: "iran",
+                    "source-layer": "landcover",
+
+                    paint: {
+                        "fill-color": "#e5e2d8",
+                        "fill-opacity": 0.8
+                    }
+                },
+
+                {
+                    id: "landuse",
+                    type: "fill",
+                    source: "iran",
+                    "source-layer": "landuse",
+
+                    paint: {
+                        "fill-color": "#e8e5dc",
+                        "fill-opacity": 0.7
+                    }
+                },
+
+                {
+                    id: "parks",
+                    type: "fill",
+                    source: "iran",
+                    "source-layer": "park",
+
+                    paint: {
+                        "fill-color": "#b9d9a8",
+                        "fill-opacity": 0.65
+                    }
+                },
+
+                {
+                    id: "water",
+                    type: "fill",
+                    source: "iran",
+                    "source-layer": "water",
+
+                    paint: {
+                        "fill-color": "#a8d5e5"
+                    }
+                },
+
+                {
+                    id: "waterways",
+                    type: "line",
+                    source: "iran",
+                    "source-layer": "waterway",
+
+                    paint: {
+                        "line-color": "#75b9d6",
+
+                        "line-width": [
+                            "interpolate",
+                            ["linear"],
+                            ["zoom"],
+                            5, 0.5,
+                            10, 1.5,
+                            14, 3
+                        ]
+                    }
+                },
+
+                {
+                    id: "boundaries",
+                    type: "line",
+                    source: "iran",
+                    "source-layer": "boundary",
+
+                    paint: {
+                        "line-color": "#a18f82",
+
+                        "line-width": [
+                            "interpolate",
+                            ["linear"],
+                            ["zoom"],
+                            3, 0.5,
+                            8, 1.2,
+                            14, 2
+                        ],
+
+                        "line-dasharray": [3, 2]
+                    }
+                },
+
+                {
+                    id: "road-casing",
+                    type: "line",
+                    source: "iran",
+                    "source-layer": "transportation",
+
+                    paint: {
+                        "line-color": "#ffffff",
+
+                        "line-width": [
+                            "interpolate",
+                            ["linear"],
+                            ["zoom"],
+                            5, 1,
+                            10, 3,
+                            14, 7
+                        ]
+                    }
+                },
+
+                {
+                    id: "roads",
+                    type: "line",
+                    source: "iran",
+                    "source-layer": "transportation",
+
+                    paint: {
+                        "line-color": [
+                            "match",
+                            ["get", "class"],
+
+                            "motorway", "#e58a76",
+                            "trunk", "#e6a16e",
+                            "primary", "#e9c27d",
+                            "secondary", "#f0d7a2",
+                            "tertiary", "#ffffff",
+
+                            "#d0c8bd"
+                        ],
+
+                        "line-width": [
+                            "interpolate",
+                            ["linear"],
+                            ["zoom"],
+                            5, 0.5,
+                            10, 1.5,
+                            14, 4
+                        ]
+                    }
+                },
+
+                {
+                    id: "buildings",
+                    type: "fill",
+                    source: "iran",
+                    "source-layer": "building",
+                    minzoom: 13,
+
+                    paint: {
+                        "fill-color": "#c7b9aa",
+                        "fill-outline-color": "#b3a494",
+                        "fill-opacity": 0.8
+                    }
+                },
+
+                {
+                    id: "aeroway",
+                    type: "line",
+                    source: "iran",
+                    "source-layer": "aeroway",
+
+                    paint: {
+                        "line-color": "#aaa6a0",
+                        "line-width": 1.5
+                    }
+                }
+            ]
+        },
+
+        center: [53.68858, 31.91496],
+
+        zoom: 4.75,
+
+        minZoom: 4.75,
+
+        maxZoom: 14,
+
+        renderWorldCopies: false,
+
+        attributionControl: true
+    });
+
+
+    // --------------------------------------------------
+    // 2. MAP CONTROLS
+    // --------------------------------------------------
+
+    map.addControl(
+        new maplibregl.NavigationControl(),
+        "top-right"
+    );
+
+    map.addControl(
+        new maplibregl.ScaleControl({
+            maxWidth: 150,
+            unit: "metric"
+        }),
+        "bottom-left"
+    );
+
+
+    // --------------------------------------------------
+    // 3. INITIAL VIEW
+    // --------------------------------------------------
+
+    function fitIranToScreen() {
+
+        map.fitBounds(IRAN_BOUNDS, {
+            padding: 40,
+            maxZoom: 5,
+            duration: 0
+        });
+
+    }
+
+
+    // --------------------------------------------------
+    // 4. DRAG RESTRICTION
+    // --------------------------------------------------
+
+    let correctingDrag = false;
+
+    map.on("drag", function () {
+
+        if (correctingDrag) {
+            return;
+        }
+
+        const center = map.getCenter();
+
+        const longitude = Math.max(
+            IRAN_WEST,
+            Math.min(IRAN_EAST, center.lng)
+        );
+
+        const latitude = Math.max(
+            IRAN_SOUTH,
+            Math.min(IRAN_NORTH, center.lat)
+        );
+
+        if (
+            longitude !== center.lng ||
+            latitude !== center.lat
+        ) {
+
+            correctingDrag = true;
+
+            map.setCenter([
+                longitude,
+                latitude
+            ]);
+
+            correctingDrag = false;
+        }
+
+    });
+
+
+    // --------------------------------------------------
+    // 5. LABEL HELPER
+    // --------------------------------------------------
+
+    function addLabelLayer(options) {
+
+        const {
+            id,
+            sourceLayer,
+            minzoom = 5,
+            maxzoom = 14,
+            size = 11,
+            placement = "point",
+            color = "#333333"
+        } = options;
+
+        map.addLayer({
+
+            id: id,
+
+            type: "symbol",
+
+            source: "iran",
+
+            "source-layer": sourceLayer,
+
+            minzoom: minzoom,
+
+            maxzoom: maxzoom,
+
+            filter: [
+                "all",
+                [
+                    "any",
+                    ["has", "name:en"],
+                    ["has", "name"]
+                ],
+                [
+                    "!=",
+                    [
+                        "coalesce",
+                        ["get", "name:en"],
+                        ["get", "name"]
+                    ],
+                    "Iran"
+                ]
+            ],
+
+            layout: {
+
+                "text-field": [
+                    "coalesce",
+                    ["get", "name:en"],
+                    ["get", "name"]
+                ],
+
+                "text-font": [
+                    FONT_STACK
+                ],
+
+                "text-size": size,
+
+                "text-anchor": "center",
+
+                "text-max-width": 10,
+
+                "text-padding": 2,
+
+                "text-allow-overlap": false,
+
+                "text-ignore-placement": false,
+
+                "symbol-placement": placement,
+
+                "text-keep-upright": true
+            },
+
+            paint: {
+
+                "text-color": color,
+
+                "text-halo-color": "#ffffff",
+
+                "text-halo-width": 1.5,
+
+                "text-halo-blur": 0.5
+            }
+        });
+
+    }
+
+
+    // --------------------------------------------------
+    // 6. AIRPLANE ICON
+    // --------------------------------------------------
+
+    function createAirplaneIcon() {
+
+        const svg = `
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="64"
+                height="64"
+                viewBox="0 0 64 64"
+            >
+                <path
+                    d="
+                        M32 2
+                        C29 2 28 6 28 10
+                        L28 25
+                        L7 38
+                        L7 44
+                        L28 39
+                        L28 53
+                        L20 59
+                        L20 62
+                        L32 59
+                        L44 62
+                        L44 59
+                        L36 53
+                        L36 39
+                        L57 44
+                        L57 38
+                        L36 25
+                        L36 10
+                        C36 6 35 2 32 2
+                        Z
+                    "
+                    fill="#e53935"
+                    stroke="#ffffff"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                />
+            </svg>
+        `;
+
+        return "data:image/svg+xml;charset=utf-8," +
+            encodeURIComponent(svg);
+    }
+
+
+    // --------------------------------------------------
+    // 7. FIXED CITY POINTS
+    // --------------------------------------------------
+
+    const fixedCityFeatures = [];
+
+    function createFixedCityLayer() {
+
+        if (map.getSource("fixed-cities-source")) {
+            return;
+        }
+
+        map.addSource("fixed-cities-source", {
+
+            type: "geojson",
+
+            data: {
+
+                type: "FeatureCollection",
+
+                features: fixedCityFeatures
+            }
+        });
+
+        map.addLayer({
+
+            id: "fixed-cities-layer",
+
+            type: "circle",
+
+            source: "fixed-cities-source",
+
+            paint: {
+
+                "circle-radius": [
+                    "interpolate",
+                    ["linear"],
+                    ["zoom"],
+                    4, 4,
+                    8, 6,
+                    12, 8,
+                    14, 10
+                ],
+
+                "circle-color": "#e53935",
+
+                "circle-stroke-color": "#ffffff",
+
+                "circle-stroke-width": 2
+            }
+        });
+
+        console.log("Fixed city point layer created");
+
+    }
+
+
+    // Python calls this function to add a city.
+    // Coordinates must be longitude, latitude.
+
+    window.addFixedPointFromPython = function (
+        name,
+        longitude,
+        latitude
+    ) {
+
+        if (
+            typeof name !== "string" ||
+            !Number.isFinite(longitude) ||
+            !Number.isFinite(latitude)
+        ) {
+            console.error("Invalid fixed point:", name);
+            return;
+        }
+
+        const existingIndex = fixedCityFeatures.findIndex(
+            feature => feature.properties.name === name
+        );
+
+        const feature = {
+
+            type: "Feature",
+
+            geometry: {
+
+                type: "Point",
+
+                coordinates: [
+                    longitude,
+                    latitude
+                ]
+            },
+
+            properties: {
+                name: name
+            }
+        };
+
+        if (existingIndex >= 0) {
+
+            fixedCityFeatures[existingIndex] = feature;
+
+        } else {
+
+            fixedCityFeatures.push(feature);
+
+        }
+
+        const source = map.getSource("fixed-cities-source");
+
+        if (source) {
+
+            source.setData({
+
+                type: "FeatureCollection",
+
+                features: fixedCityFeatures
+
+            });
+
+        }
+
+    };
+
+
+    // --------------------------------------------------
+    // 8. MAP LOAD
+    // --------------------------------------------------
+
+    map.on("load", function () {
+
+        console.log("Map loaded successfully");
+
+        fitIranToScreen();
+
+
+        // City, town and village labels
+
+        addLabelLayer({
+            id: "place-labels",
+            sourceLayer: "place",
+            minzoom: 3,
+
+            size: [
+                "interpolate",
+                ["linear"],
+                ["zoom"],
+                3, 9,
+                7, 12,
+                12, 15
+            ],
+
+            color: "#292929"
+        });
+
+
+        // Administrative boundaries
+
+        addLabelLayer({
+            id: "boundary-labels",
+            sourceLayer: "boundary",
+            minzoom: 5,
+            size: 11,
+            placement: "line",
+            color: "#765b4a"
+        });
+
+
+        // Rivers
+
+        addLabelLayer({
+            id: "river-labels",
+            sourceLayer: "waterway",
+            minzoom: 7,
+            size: 10,
+            placement: "line",
+            color: "#357fa5"
+        });
+
+
+        // Lakes and seas
+
+        addLabelLayer({
+            id: "water-labels",
+            sourceLayer: "water_name",
+            minzoom: 7,
+            size: 11,
+            color: "#357fa5"
+        });
+
+
+        // Mountains
+
+        addLabelLayer({
+            id: "mountain-labels",
+            sourceLayer: "mountain_peak",
+            minzoom: 7,
+            size: 10,
+            color: "#66584d"
+        });
+
+
+        // Parks
+
+        addLabelLayer({
+            id: "park-labels",
+            sourceLayer: "park",
+            minzoom: 10,
+            size: 10,
+            color: "#3d7545"
+        });
+
+
+        // Roads and highways
+
+        addLabelLayer({
+            id: "road-labels",
+            sourceLayer: "transportation_name",
+            minzoom: 10,
+            size: 10,
+            placement: "line",
+            color: "#62564b"
+        });
+
+
+        // Airports
+
+        addLabelLayer({
+            id: "airport-labels",
+            sourceLayer: "aerodrome_label",
+            minzoom: 7,
+            size: 11,
+            color: "#454545"
+        });
+
+
+        // Points of interest
+
+        addLabelLayer({
+            id: "poi-labels",
+            sourceLayer: "poi",
+            minzoom: 13,
+            size: 10,
+            color: "#333333"
+        });
+
+
+        // Create the fixed city point layer
+
+        createFixedCityLayer();
+
+
+        // --------------------------------------------------
+        // 9. AIRPLANE GEOJSON SOURCE
+        // --------------------------------------------------
+
+        map.addSource("vehicle-source", {
+
+            type: "geojson",
+
+            data: {
+
+                type: "Feature",
+
+                geometry: {
+
+                    type: "Point",
+
+                    coordinates: [56.2666, 27.1865]
+                },
+
+                properties: {}
+            }
+        });
+
+
+        // --------------------------------------------------
+        // 10. AIRPLANE IMAGE AND SYMBOL LAYER
+        // --------------------------------------------------
+
+        const airplaneImage = new Image();
+
+        airplaneImage.onload = function () {
+
+            map.addImage(
+                "airplane-icon",
+                airplaneImage,
+                {
+                    pixelRatio: 2
+                }
+            );
+
+            map.addLayer({
+
+                id: "vehicle-layer",
+
+                type: "symbol",
+
+                source: "vehicle-source",
+
+                layout: {
+
+                    "icon-image": "airplane-icon",
+
+                    "icon-size": [
+                        "interpolate",
+                        ["linear"],
+                        ["zoom"],
+                        3, 0.35,
+                        6, 0.55,
+                        10, 0.75,
+                        14, 1.0
+                    ],
+
+                    "icon-anchor": "center",
+
+                    "icon-allow-overlap": true,
+
+                    "icon-ignore-placement": true,
+
+                    "icon-rotation-alignment": "map",
+
+                    "icon-rotate": 0
+                }
+            });
+
+            console.log("Airplane marker added");
+
+            window.mapReady = true;
+
+        };
+
+        airplaneImage.onerror = function () {
+
+            console.error("Could not load airplane icon");
+
+        };
+
+        airplaneImage.src = createAirplaneIcon();
+
+    });
+
+
+    // --------------------------------------------------
+    // 11. PYTHON AIRPLANE POSITION INTERFACE
+    // --------------------------------------------------
+
+    window.updateVehiclePosition = function (
+        longitude,
+        latitude
+    ) {
+
+        const source = map.getSource("vehicle-source");
+
+        if (!source) {
+
+            console.warn("Airplane source is not ready");
+
+            return;
+        }
+
+        source.setData({
+
+            type: "Feature",
+
+            geometry: {
+
+                type: "Point",
+
+                coordinates: [
+                    longitude,
+                    latitude
+                ]
+            },
+
+            properties: {}
+        });
+
+    };
+
+
+    // --------------------------------------------------
+    // 12. PYTHON DRAWING INTERFACE
+    // --------------------------------------------------
+
+    window.pythonLines = {};
+
+    window.drawLineFromPython = function (
+
+        lineId,
+
+        coordinates,
+
+        color = "#e53935",
+
+        width = 4
+
+    ) {
+
+        function addLine() {
+
+            const sourceId = `python-line-${lineId}`;
+
+            const layerId = `python-line-layer-${lineId}`;
+
+
+            if (map.getLayer(layerId)) {
+
+                map.removeLayer(layerId);
+
+            }
+
+            if (map.getSource(sourceId)) {
+
+                map.removeSource(sourceId);
+
+            }
+
+
+            map.addSource(sourceId, {
+
+                type: "geojson",
+
+                data: {
+
+                    type: "Feature",
+
+                    geometry: {
+
+                        type: "LineString",
+
+                        coordinates: coordinates
+
+                    }
+
+                }
+
+            });
+
+
+            map.addLayer({
+
+                id: layerId,
+
+                type: "line",
+
+                source: sourceId,
+
+                paint: {
+
+                    "line-color": color,
+
+                    "line-width": width,
+
+                    "line-opacity": 0.9
+
+                }
+
+            });
+
+
+            window.pythonLines[lineId] = {
+
+                sourceId: sourceId,
+
+                layerId: layerId
+
+            };
+
+        }
+
+
+        if (map.isStyleLoaded()) {
+
+            addLine();
+
+        } else {
+
+            map.once("load", addLine);
+
+        }
+
+    };
+
+
+    // --------------------------------------------------
+    // 13. PYTHON LINE REMOVAL INTERFACE
+    // --------------------------------------------------
+
+    window.removeLineFromPython = function (lineId) {
+
+        const line = window.pythonLines[lineId];
+
+        if (!line) {
+
+            return;
+
+        }
+
+        if (map.getLayer(line.layerId)) {
+
+            map.removeLayer(line.layerId);
+
+        }
+
+        if (map.getSource(line.sourceId)) {
+
+            map.removeSource(line.sourceId);
+
+        }
+
+        delete window.pythonLines[lineId];
+
+    };
+
+
+    // --------------------------------------------------
+    // 14. ERROR HANDLING
+    // --------------------------------------------------
+
+    map.on("error", function (event) {
+
+        console.error("MapLibre error:", event.error);
+
+    });
+
+
+    // --------------------------------------------------
+    // 15. WINDOW RESIZE
+    // --------------------------------------------------
+
+    window.addEventListener("resize", function () {
+
+        map.resize();
+
+    });
+
+</script>
+
+</body>
+</html>
